@@ -1,43 +1,77 @@
-const BASE_URL = import.meta.env.VITE_API_URL || ""; // por ejemplo: "http://localhost:8000"
+/* eslint-disable no-unused-vars */
+const BASE_URL = import.meta.env.VITE_API_URL || "";
 
-export async function analizarUno(file, modelo) {
+export const analizarUno = async (file, modelo = "mobilenet") => {
   const formData = new FormData();
   formData.append("imagen", file);
   formData.append("modelo", modelo);
 
-  const response = await fetch(`${BASE_URL}/analizar_uno`, {
+  const res = await fetch(`${BASE_URL}/api/analizar_uno`, {
     method: "POST",
     body: formData,
   });
 
-  if (!response.ok) {
-    throw new Error("Error en servidor al analizar imagen");
+  if (!res.ok) {
+    let errMsg = "Error en el servidor";
+    try {
+      const err = await res.json();
+      errMsg = err.error || errMsg;
+    } catch (_) {
+     throw new Error(errMsg);
+    }
   }
 
-  const data = await response.json();
-  // Se espera algo como:
-  // {
-  //   estado: "maduro",
-  //   confianza: "96.3%",
-  //   segmentacion: "Descripción...",
-  //   detalle: { verde: "10%", maduro: "80%", podrido: "10%" }
-  // }
-  return data;
-}
+  const data = await res.json();
+  // data crudo del backend: { estado, confianza (0-1 o "85%"), segmentacion, detalle: {clase: 0-1} }
 
-export async function segmentarTodo(file) {
+  // Normalizamos confianza y detalle a strings con %
+  const rawConf = data.confianza;
+  let confianzaStr;
+
+  if (typeof rawConf === "number") {
+    confianzaStr = `${(rawConf * 100).toFixed(2)}%`;
+  } else {
+    // Si ya viene como "85%" o "85.3%", lo dejamos
+    confianzaStr = rawConf;
+  }
+
+  const detalleFormateado = {};
+  if (data.detalle) {
+    Object.entries(data.detalle).forEach(([clase, valor]) => {
+      if (typeof valor === "number") {
+        detalleFormateado[clase] = `${(valor * 100).toFixed(1)}%`;
+      } else {
+        detalleFormateado[clase] = valor;
+      }
+    });
+  }
+
+  return {
+    ...data,
+    confianza: confianzaStr,
+    detalle: detalleFormateado,
+  };
+};
+
+export const segmentarTodo = async (file) => {
   const formData = new FormData();
   formData.append("imagen", file);
 
-  const response = await fetch(`${BASE_URL}/segmentar_todo`, {
+  const res = await fetch(`${BASE_URL}/api/segmentar_todo`, {
     method: "POST",
     body: formData,
   });
 
-  if (!response.ok) {
-    throw new Error("Error en servidor al segmentar imagen");
+  if (!res.ok) {
+    let errMsg = "Error en el servidor";
+    try {
+      const err = await res.json();
+      errMsg = err.error || errMsg;
+    } catch (_) {
+      throw new Error(errMsg);
+    }
   }
 
-  const blob = await response.blob();
-  return blob;
-}
+  const blob = await res.blob();
+  return blob; // En el componente creas la URL con URL.createObjectURL(blob)
+};
