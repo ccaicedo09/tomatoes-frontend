@@ -1,0 +1,9 @@
+.tomate-gradient {
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5253 100%);
+}
+.bar-container {
+  transition: width 0.8s ease-in-out;
+}
+.switch-toggle {
+  transition: all 0.3s ease;
+}
