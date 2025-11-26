@@ -1,12 +1,14 @@
 /* eslint-disable no-unused-vars */
 const BASE_URL = import.meta.env.VITE_API_URL || "";
 
-export const analizarUno = async (file, modelo = "mobilenet") => {
+export const analizarUno = async (file, modelo = "mobilenet", saveSample = false) => {
   const formData = new FormData();
   formData.append("imagen", file);
   formData.append("modelo", modelo);
 
-  const res = await fetch(`${BASE_URL}/api/analizar_uno`, {
+  const url = `${BASE_URL}/api/analizar_uno${saveSample ? "?saveSample=true" : ""}`;
+
+  const res = await fetch(url, {
     method: "POST",
     body: formData,
   });
@@ -53,11 +55,13 @@ export const analizarUno = async (file, modelo = "mobilenet") => {
   };
 };
 
-export const segmentarTodo = async (file) => {
+export const segmentarTodo = async (file, saveSample) => {
   const formData = new FormData();
   formData.append("imagen", file);
 
-  const res = await fetch(`${BASE_URL}/api/segmentar_todo`, {
+  const url = `${BASE_URL}/api/segmentar_todo${saveSample ? "?saveSample=true" : ""}`;
+
+  const res = await fetch(url, {
     method: "POST",
     body: formData,
   });

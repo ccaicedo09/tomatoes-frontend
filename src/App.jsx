@@ -17,6 +17,8 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
 
   const [isDragOver, setIsDragOver] = useState(false);
 
+  const [allowDataUsage, setAllowDataUsage] = useState(false);
+
   const fileInputRef = useRef(null);
 
   // Limpiar URLs creados con URL.createObjectURL
@@ -91,12 +93,12 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
     try {
       if (currentMode === "single") {
         setLoadingText("Analizando...");
-        const data = await analizarUno(selectedFile, selectedModel);
+        const data = await analizarUno(selectedFile, selectedModel, allowDataUsage);
         // Se espera que 'data' tenga la estructura: { estado, confianza, segmentacion, detalle }
         setSingleResult(data);
       } else {
         setLoadingText("Segmentando...");
-        const blob = await segmentarTodo(selectedFile);
+        const blob = await segmentarTodo(selectedFile, allowDataUsage);
         const imgUrl = URL.createObjectURL(blob);
         setMultiResultUrl(imgUrl);
       }
@@ -120,7 +122,7 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
             TomatoGuard AI Pro
           </h1>
           <span className="text-sm bg-white/20 px-4 py-1 rounded-full font-medium backdrop-blur-sm">
-            v2.0 (4 Clases)
+            v1.0 (4 Clases)
           </span>
         </div>
       </div>
@@ -221,6 +223,25 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
                   </p>
                 </div>
               )}
+            </div>
+
+            {/* Checkbox consentimiento */}
+            <div className="mt-4 flex items-start gap-3">
+              <input
+                id="allow-data-usage"
+                type="checkbox"
+                className="h-4 w-4 mt-1 text-red-500 border-gray-300 rounded focus:ring-red-500"
+                checked={allowDataUsage}
+                onChange={(e) => setAllowDataUsage(e.target.checked)}
+              />
+              <label
+                htmlFor="allow-data-usage"
+                className="text-xs text-gray-600 leading-snug"
+              >
+                Autorizo que esta imagen se use de forma anónima para mejorar los
+                modelos de TomatoGuard (podrá almacenarse junto con sus
+                predicciones).
+              </label>
             </div>
 
             {/* Selector de modelo (solo modo single) */}
