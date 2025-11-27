@@ -19,9 +19,36 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
 
   const [allowDataUsage, setAllowDataUsage] = useState(false);
 
+  const [showCamera, setShowCamera] = useState(false);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+
   const fileInputRef = useRef(null);
 
-  // Limpiar URLs creados con URL.createObjectURL
+ 
+  useEffect(() => {
+  if (!showCamera) return;
+
+  navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => {
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    })
+    .catch(err => {
+      alert("No se pudo acceder a la cámara");
+      console.error(err);
+    });
+
+  return () => {
+    if (videoRef.current?.srcObject) {
+      const tracks = videoRef.current.srcObject.getTracks();
+      tracks.forEach(track => track.stop());
+    }
+  };
+}, [showCamera]);
+
+
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -198,31 +225,91 @@ const [currentMode, setCurrentMode] = useState("single"); // 'single' | 'multi'
                 }}
               />
 
-              {/* Preview */}
-              {previewUrl ? (
-                <div className="mb-4 relative" id="preview-container">
-                  <img
-                    src={previewUrl}
-                    alt="Preview"
-                    className="mx-auto h-56 object-contain rounded-xl shadow-sm"
-                    id="image-preview"
-                  />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowCamera(true);
+                  resetResults();
+                }}
+                className="mt-4 text-sm text-blue-500 underline"
+              >
+                Usar cámara
+              </button>
+
+              {/* Preview o Cámara */}
+            {showCamera ? (
+              // 👉 Modo cámara
+              <div className="mb-4 relative">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  className="mx-auto h-56 rounded-xl shadow"
+                />
+
+                <canvas ref={canvasRef} className="hidden" />
+
+                <div className="mt-4 flex flex-col items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleClearImage}
-                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 shadow-lg"
+                    onClick={() => {
+                      const video = videoRef.current;
+                      const canvas = canvasRef.current;
+                      if (!video || !canvas) return;
+
+                      const ctx = canvas.getContext("2d");
+                      canvas.width = video.videoWidth || 640;
+                      canvas.height = video.videoHeight || 480;
+                      ctx.drawImage(video, 0, 0);
+
+                      canvas.toBlob((blob) => {
+                        if (!blob) return;
+                        const file = new File([blob], "photo.jpg", { type: "image/jpeg" });
+                        setShowCamera(false);
+                        handleFile(file);
+                      }, "image/jpeg");
+                    }}
+                    className="bg-red-500 text-white px-4 py-2 rounded-xl shadow hover:bg-red-600"
                   >
-                    <i className="fas fa-times" />
+                    Tomar foto
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCamera(false)}
+                    className="text-gray-500 underline text-sm"
+                  >
+                    Cancelar
                   </button>
                 </div>
-              ) : (
-                <div id="upload-text" className="group-hover:scale-105 transition">
-                  <i className="fas fa-cloud-upload-alt text-5xl text-gray-300 group-hover:text-red-400 mb-4 block transition" />
-                  <p className="text-gray-500 font-medium">
-                    Arrastra o haz clic para subir
-                  </p>
-                </div>
-              )}
+              </div>
+            ) : previewUrl ? (
+              // 👉 Modo preview normal (como ya lo tenías)
+              <div className="mb-4 relative" id="preview-container">
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  className="mx-auto h-56 object-contain rounded-xl shadow-sm"
+                  id="image-preview"
+                />
+                <button
+                  type="button"
+                  onClick={handleClearImage}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 shadow-lg"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              </div>
+            ) : (
+              // 👉 Texto inicial
+              <div id="upload-text" className="group-hover:scale-105 transition">
+                <i className="fas fa-cloud-upload-alt text-5xl text-gray-300 group-hover:text-red-400 mb-4 block transition" />
+                <p className="text-gray-500 font-medium">
+                  Arrastra o haz clic para subir
+                </p>
+              </div>
+            )}
             </div>
 
             {/* Checkbox consentimiento */}
